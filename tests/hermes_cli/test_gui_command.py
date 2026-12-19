@@ -1147,7 +1147,7 @@ def test_gui_launches_even_when_desktop_entry_install_fails(tmp_path, monkeypatc
 def test_desktop_launch_options_normalizes_password_store(raw, expected):
     cfg = {"desktop": {"password_store": raw}}
     with patch("hermes_cli.config.load_config", return_value=cfg):
-        _, _, store, _, _ = main_desktop._desktop_launch_options()
+        _, _, store, _, _, _ = main_desktop._desktop_launch_options()
     assert store == expected
 
 
@@ -1165,7 +1165,7 @@ def test_desktop_launch_options_normalizes_ozone_hint(raw, expected):
     """``desktop.ozone_platform_hint`` normalizes to x11/wayland/auto."""
     cfg = {"desktop": {"ozone_platform_hint": raw}}
     with patch("hermes_cli.config.load_config", return_value=cfg):
-        _, _, _, hint, _ = main_desktop._desktop_launch_options()
+        _, _, _, hint, _, _ = main_desktop._desktop_launch_options()
     assert hint == expected
 
 
@@ -1206,7 +1206,7 @@ def test_desktop_launch_options_normalizes_renderer_accessibility(raw, expected)
     """``desktop.renderer_accessibility`` defaults to ON; only explicit false words opt out."""
     cfg = {"desktop": {} if raw is None else {"renderer_accessibility": raw}}
     with patch("hermes_cli.config.load_config", return_value=cfg):
-        _, _, _, _, renderer_a11y = main_desktop._desktop_launch_options()
+        _, _, _, _, renderer_a11y, _ = main_desktop._desktop_launch_options()
     assert renderer_a11y is expected
 
 
@@ -1231,9 +1231,49 @@ def test_desktop_environment_bridges_only_the_accessibility_opt_out(monkeypatch)
     assert env["HERMES_DESKTOP_RENDERER_ACCESSIBILITY"] == "0"
 
 
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("en-US", "en-US"),
+        (" de-DE ", "de-DE"),
+        ("zh-Hant-TW", "zh-Hant-TW"),
+        ("english", ""),
+        ("en_US", ""),
+        (None, ""),
+        (42, ""),
+    ],
+)
+def test_desktop_launch_options_normalizes_spellcheck_language(raw, expected):
+    """``desktop.editor.language`` normalizes to a BCP-47 tag or empty."""
+    cfg = {"desktop": {"editor": {"language": raw}}}
+    with patch("hermes_cli.config.load_config", return_value=cfg):
+        _, _, _, _, _, language = main_desktop._desktop_launch_options()
+    assert language == expected
 
 
-# --- desktop.password_store detection & bridging (linux) ------------------
+def test_desktop_environment_bridges_the_spellcheck_language(monkeypatch):
+    """An explicit language reaches the app; empty/malformed sets nothing and an env var wins."""
+    monkeypatch.delenv("HERMES_DESKTOP_SPELLCHECK_LANGUAGE", raising=False)
+    monkeypatch.setattr(
+        "hermes_cli.config.load_config",
+        lambda: {"desktop": {"editor": {"language": "de-DE"}}})
+
+    env, _ = main_desktop._desktop_launch_env(_ns())
+    assert env["HERMES_DESKTOP_SPELLCHECK_LANGUAGE"] == "de-DE"
+
+    monkeypatch.setenv("HERMES_DESKTOP_SPELLCHECK_LANGUAGE", "fr-FR")
+    env, _ = main_desktop._desktop_launch_env(_ns())
+    assert env["HERMES_DESKTOP_SPELLCHECK_LANGUAGE"] == "fr-FR"
+
+    monkeypatch.delenv("HERMES_DESKTOP_SPELLCHECK_LANGUAGE", raising=False)
+    monkeypatch.setattr(
+        "hermes_cli.config.load_config",
+        lambda: {"desktop": {"editor": {"language": "not a tag"}}})
+    env, _ = main_desktop._desktop_launch_env(_ns())
+    assert "HERMES_DESKTOP_SPELLCHECK_LANGUAGE" not in env
+
+
+
 
 
 def _clear_keychain_env(monkeypatch):

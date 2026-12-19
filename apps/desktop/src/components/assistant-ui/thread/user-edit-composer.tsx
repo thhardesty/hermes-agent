@@ -15,6 +15,7 @@ import {
   useState
 } from 'react'
 
+import { $composerSpellcheck, $composerSpellcheckLanguage } from '@/app/chat/composer/composer-editor'
 import { ComposerDirectiveActions } from '@/app/chat/composer/directive-actions'
 import { COMPOSER_DROP_ACTIVE_CLASS, COMPOSER_DROP_FADE_CLASS } from '@/app/chat/composer/drop-affordance'
 import {
@@ -106,6 +107,8 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
   const rootRef = useRef<HTMLDivElement | null>(null)
   const editorRef = useRef<HTMLDivElement | null>(null)
   const touchPointer = useStore($touchPointer)
+  const spellcheck = useStore($composerSpellcheck)
+  const spellcheckLanguage = useStore($composerSpellcheckLanguage)
   const tapFocus = useMemo(() => (touchPointer ? touchTapFocusHandlers() : undefined), [touchPointer])
   // Capture the original draft immediately before the first edit. The runtime
   // may hydrate composer.text after this component's first render, so taking a
@@ -909,8 +912,8 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
           >
             <div
               aria-label={copy.editMessage}
-              // The main composer's text entry: off on desktop, the platform's on touch.
-              {...composerTextEntryProps(touchPointer)}
+              // The main composer's text entry: spellcheck is opt-in on desktop, on touch it is native.
+              {...composerTextEntryProps(touchPointer, spellcheck, spellcheckLanguage)}
               {...tapFocus}
               className={cn(
                 'ui-prompt-input-editor__input max-h-48 w-full resize-none overflow-y-auto bg-transparent p-0 pr-7 text-[length:var(--conversation-text-font-size)] text-foreground/95 outline-none',

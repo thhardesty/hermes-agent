@@ -8,12 +8,12 @@ afterEach(cleanup)
 
 // The composer editor's wiring in index.tsx and user-edit-composer.tsx: the
 // text-entry props and, on a touch host only, the tap-focus handlers.
-function Editor({ touch }: { touch: boolean }) {
+function Editor({ touch, spellcheck = false, language = '' }: { language?: string; spellcheck?: boolean; touch: boolean }) {
   const tapFocus = useMemo(() => (touch ? touchTapFocusHandlers() : undefined), [touch])
 
   return (
     <div
-      {...composerTextEntryProps(touch)}
+      {...composerTextEntryProps(touch, spellcheck, language)}
       {...tapFocus}
       contentEditable
       data-testid="editor"
@@ -88,5 +88,20 @@ describe('composer text entry on a touch host (#145166)', () => {
 
     tap(editor, [10, 10])
     expect(editor.ownerDocument.activeElement).not.toBe(editor)
+  })
+
+  it('desktop keeps spellcheck off by default', () => {
+    const editor = render(<Editor touch={false} />).getByTestId('editor')
+
+    expect(editor.getAttribute('spellcheck')).toBe('false')
+    expect(editor.getAttribute('lang')).toBeNull()
+  })
+
+  it('desktop opts into spellcheck without enabling autocorrect', () => {
+    const editor = render(<Editor language="en-US" spellcheck touch={false} />).getByTestId('editor')
+
+    expect(editor.getAttribute('spellcheck')).toBe('true')
+    expect(editor.getAttribute('autocorrect')).toBe('off')
+    expect(editor.getAttribute('lang')).toBe('en-US')
   })
 })

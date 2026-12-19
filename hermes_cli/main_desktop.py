@@ -1333,18 +1333,20 @@ def _detect_linux_password_store() -> str | None:
 _A11Y_OFF_WORDS = frozenset(("0", "false", "no", "off", "disabled"))
 
 
-def _desktop_launch_options() -> tuple[list[str], str, str, str, bool]:
+def _desktop_launch_options() -> tuple[list[str], str, str, str, bool, str]:
     """``desktop.*`` launch options: ``(electron_flags, disable_gpu "auto"/"1"/"0", password_store,
-    ozone_hint "auto"/"x11"/"wayland", renderer_accessibility bool)``; unknown values and config
-    errors yield "auto"/[]/True so a malformed config never blocks the launch."""
+    ozone_hint "auto"/"x11"/"wayland", renderer_accessibility bool, spellcheck_language "")``;
+    unknown values and config errors yield "auto"/[]/True/"" so a malformed config never blocks
+    the launch."""
     flags: list[str] = []
     disable_gpu = password_store = ozone_hint = "auto"
     renderer_accessibility = True
+    spellcheck_language = ""
     try:
         from hermes_cli.config import load_config
         desktop_cfg = (load_config() or {}).get("desktop") or {}
     except Exception:
-        return flags, disable_gpu, password_store, ozone_hint, renderer_accessibility
+        return flags, disable_gpu, password_store, ozone_hint, renderer_accessibility, spellcheck_language
 
     raw_flags = desktop_cfg.get("electron_flags")
     if isinstance(raw_flags, str):
@@ -1374,7 +1376,14 @@ def _desktop_launch_options() -> tuple[list[str], str, str, str, bool]:
         renderer_accessibility = bool(raw_a11y)
     elif isinstance(raw_a11y, str):
         renderer_accessibility = raw_a11y.strip().lower() not in _A11Y_OFF_WORDS
-    return flags, disable_gpu, password_store, ozone_hint, renderer_accessibility
+    editor_cfg = desktop_cfg.get("editor")
+    raw_lang = editor_cfg.get("language", "") if isinstance(editor_cfg, dict) else ""
+    if isinstance(raw_lang, str):
+        candidate = raw_lang.strip()
+        # BCP-47 shape: a 2-3 letter language plus optional subtags.
+        if candidate and re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", candidate):
+            spellcheck_language = candidate
+    return flags, disable_gpu, password_store, ozone_hint, renderer_accessibility, spellcheck_language
 
 
 def _register_linux_desktop_entry(defer: bool = False):
@@ -1574,8 +1583,8 @@ def _desktop_launch_env(args: argparse.Namespace) -> tuple[dict, list[str]]:
     cwd = getattr(args, "cwd", None)
     env["HERMES_DESKTOP_CWD"] = str(Path(cwd).expanduser().resolve()) if cwd else os.getcwd()
 
-    config_electron_flags, config_disable_gpu, config_password_store, config_ozone_hint, config_renderer_a11y = (
-        _desktop_launch_options())
+    (config_electron_flags, config_disable_gpu, config_password_store, config_ozone_hint,
+     config_renderer_a11y, config_spellcheck_language) = _desktop_launch_options()
     if config_disable_gpu != "auto" and "HERMES_DESKTOP_DISABLE_GPU" not in os.environ:
         env["HERMES_DESKTOP_DISABLE_GPU"] = config_disable_gpu
     if config_ozone_hint != "auto" and "ELECTRON_OZONE_PLATFORM_HINT" not in os.environ:
@@ -1586,6 +1595,14 @@ def _desktop_launch_env(args: argparse.Namespace) -> tuple[dict, list[str]]:
     # explicit opt-out so the default never depends on the launcher path.
     if not config_renderer_a11y and "HERMES_DESKTOP_RENDERER_ACCESSIBILITY" not in os.environ:
         env["HERMES_DESKTOP_RENDERER_ACCESSIBILITY"] = "0"
+
+    # Composer spellcheck language. Bridged to the Electron session dictionary:
+    # on Windows/Linux Chromium only returns right-click suggestions when the
+    # session dictionary for that language is seeded; the renderer `lang`
+    # attribute alone is not enough. Empty config = system locale (the app's
+    # own fallback), so bridge only an explicit, well-formed tag.
+    if config_spellcheck_language and "HERMES_DESKTOP_SPELLCHECK_LANGUAGE" not in os.environ:  # health: allow HX002 -- desktop.editor.language bridges to Electron's session spellchecker
+        env["HERMES_DESKTOP_SPELLCHECK_LANGUAGE"] = config_spellcheck_language
 
     # Without --password-store safeStorage.isEncryptionAvailable() is often
     # false and the desktop app refuses to persist remote gateway tokens.

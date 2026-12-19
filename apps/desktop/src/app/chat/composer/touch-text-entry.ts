@@ -8,15 +8,23 @@ import { placeCaretEnd } from './rich-editor'
 const TAP_MAX_MOVE_PX = 10
 const TAP_MAX_MS = 500
 
-/** Text-entry attributes for the composer editor. Desktop keeps them off: the
- *  composer takes paths, code and commands, and Chromium's macOS
- *  text-replacement path shares the autocorrect gate (spellcheck stays off, so
- *  smart quotes and dashes stay out). A touch host types prose on a soft
+/** Text-entry attributes for the composer editor. Desktop defaults spellcheck
+ *  off (opt-in via `desktop.editor.spellcheck`): the composer takes paths, code
+ *  and commands, and Chromium's macOS text-replacement path shares the
+ *  autocorrect gate, so enabling spellcheck also turns autoCorrect off and
+ *  smart quotes and dashes stay out. A touch host types prose on a soft
  *  keyboard and gets the platform's casing, correction and spelling. */
-export function composerTextEntryProps(touch: boolean) {
-  return touch
-    ? ({ autoCapitalize: 'sentences', autoCorrect: 'on', spellCheck: true } as const)
-    : ({ autoCapitalize: 'off', autoCorrect: isMacPlatform() ? 'on' : 'off', spellCheck: false } as const)
+export function composerTextEntryProps(touch: boolean, spellcheck = false, language = '') {
+  if (touch) {
+    return ({ autoCapitalize: 'sentences', autoCorrect: 'on', spellCheck: true } as const)
+  }
+
+  return {
+    autoCapitalize: 'off',
+    autoCorrect: spellcheck ? 'off' : isMacPlatform() ? 'on' : 'off',
+    lang: language || undefined,
+    spellCheck: spellcheck
+  } as const
 }
 
 const stillAt = (from: { x: number; y: number }, touch: { clientX: number; clientY: number }) =>

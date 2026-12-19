@@ -583,6 +583,10 @@ export interface HermesConfig {
     tool_progress?: boolean | string
   }
   desktop?: {
+    editor?: {
+      spellcheck?: boolean
+      language?: string
+    }
     font_family?: string
     repo_scan_enabled?: boolean
     repo_scan_roots?: string[]

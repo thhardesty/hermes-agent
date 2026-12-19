@@ -1,6 +1,7 @@
 import { type MutableRefObject, useCallback, useRef, useState } from 'react'
 
 import { resolveOwnerNow } from '@/api/client'
+import { setComposerEditorFromConfig } from '@/app/chat/composer/composer-editor'
 import { setTerminalFontFamilyFromConfig } from '@/app/right-sidebar/terminal/terminal-font'
 import { getHermesConfig, getHermesConfigDefaults } from '@/hermes'
 import { BUILTIN_PERSONALITIES, normalizePersonalityValue, personalityNamesFromConfig } from '@/lib/chat-runtime'
@@ -164,6 +165,7 @@ export function useHermesConfig({ activeSessionIdRef }: HermesConfigOptions) {
         setShowToolActivityFromConfig(config.display?.tool_progress)
         setTerminalFontFamilyFromConfig(config.terminal?.font_family)
         setChatFontFamilyFromConfig(config.desktop?.font_family)
+        setComposerEditorFromConfig(config.desktop?.editor)
 
         if (!canPublish()) {
           return
