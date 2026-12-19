@@ -1,7 +1,7 @@
 import type { IpcMainInvokeEvent } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 
-import { normalizeDictionaryWord, registerSpellcheckDictionaryIpc } from './spellcheck-dictionary-ipc'
+import { normalizeDictionaryWord, registerSpellcheckDictionaryIpc, seedSpellCheckerLanguages, spellcheckCandidates } from './spellcheck-dictionary-ipc'
 
 type Handler = (event: IpcMainInvokeEvent, payload?: unknown) => unknown
 
@@ -87,5 +87,47 @@ describe('hermes:spellcheck:dictionary', () => {
     session.addWordToSpellCheckerDictionary.mockReturnValue(false)
 
     expect(await call({ op: 'add', word: 'Hermes' })).toBe(false)
+  })
+})
+
+describe('spellcheckCandidates', () => {
+  it('prefers the configured language, then the system locale ladder', () => {
+    const previous = process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE
+    try {
+      process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE = 'de-DE'
+
+      expect(spellcheckCandidates('en-US')).toEqual(['de-DE', 'de', 'en-US', 'en', 'en-US', 'en'])
+
+      delete process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE
+      expect(spellcheckCandidates('fr-FR')).toEqual(['fr-FR', 'fr', 'en-US', 'en'])
+    } finally {
+      if (previous === undefined) {
+        delete process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE
+      } else {
+        process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE = previous
+      }
+    }
+  })
+
+  it('picks the first candidate Chromium actually has a dictionary for', () => {
+    const previous = process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE
+    try {
+      process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE = 'xx-XX'
+      const setSpellCheckerLanguages = vi.fn()
+      const fakeSession = {
+        availableSpellCheckerLanguages: ['en-US'],
+        setSpellCheckerLanguages
+      } as unknown as Parameters<typeof seedSpellCheckerLanguages>[0]
+
+      seedSpellCheckerLanguages(fakeSession, 'en-GB')
+
+      expect(setSpellCheckerLanguages).toHaveBeenCalledWith(['en-US'])
+    } finally {
+      if (previous === undefined) {
+        delete process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE
+      } else {
+        process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE = previous
+      }
+    }
   })
 })

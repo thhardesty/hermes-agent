@@ -31,6 +31,37 @@ export function normalizeDictionaryWord(raw: unknown): null | string {
   return word.length <= WORD_MAX && WORD_RE.test(word) && LETTER_RE.test(word) ? word : null
 }
 
+/** Session-dictionary candidates: the configured desktop.editor.language first
+ *  (bridged by the launcher), then the system locale ladder. Chromium only
+ *  enables languages that appear in its downloaded dictionary list. */
+export function spellcheckCandidates(locale: string): string[] {
+  const configured = (process.env.HERMES_DESKTOP_SPELLCHECK_LANGUAGE || '').trim()
+
+  return [
+    ...(configured ? [configured, configured.split('-')[0]] : []),
+    locale,
+    locale.split('-')[0],
+    'en-US',
+    'en'
+  ]
+}
+
+/** Seed Chromium's spellchecker with the system locale (falling back to
+ *  en-US). On macOS Electron uses the native spellchecker which ignores this
+ *  list, but on Windows/Linux Chromium downloads Hunspell dictionaries on
+ *  demand and won't enable any without an explicit language. */
+export function seedSpellCheckerLanguages(defaultSession: Session, locale: string): void {
+  if (!defaultSession || typeof defaultSession.setSpellCheckerLanguages !== 'function') {
+    return
+  }
+
+  const available = defaultSession.availableSpellCheckerLanguages || []
+  const candidates = spellcheckCandidates(locale)
+  const chosen = candidates.find(lang => available.includes(lang)) || 'en-US'
+
+  defaultSession.setSpellCheckerLanguages([chosen])
+}
+
 export function registerSpellcheckDictionaryIpc(
   ipcMain: Pick<IpcMain, 'handle'>,
   contents: { fromId: (id: number) => undefined | WebContents }

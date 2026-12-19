@@ -25,7 +25,13 @@ const CONFIG_SUBPAGE_DEFINITIONS: Record<string, ConfigSubpageDefinition[]> = {
     {
       id: 'behavior',
       labelKey: 'chatBehavior',
-      fields: ['display.personality', 'timezone', 'display.show_reasoning']
+      fields: [
+        'display.personality',
+        'timezone',
+        'display.show_reasoning',
+        'desktop.editor.spellcheck',
+        'desktop.editor.language'
+      ]
     },
     { id: 'attachments', labelKey: 'chatAttachments', fields: ['agent.image_input_mode'] }
   ],
