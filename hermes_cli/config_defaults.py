@@ -6,6 +6,7 @@ docs of config.yaml.
 
 from typing import Any
 from hermes_cli.config_defaults_auxiliary import _aux
+from hermes_cli.config_defaults_desktop import DESKTOP_EDITOR_DEFAULTS
 from hermes_cli.config_defaults_voice import VOICE_DEFAULTS
 from hermes_cli.config_schema import (
     AttachmentsSection,
@@ -2585,6 +2586,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # that insert text via the accessibility APIs can reach the composer (#118271, #92607).
         # False bridges to HERMES_DESKTOP_RENDERER_ACCESSIBILITY=0 and skips the tree (perf opt-out).
         "renderer_accessibility": True,
+        "editor": DESKTOP_EDITOR_DEFAULTS,
         # Linux: False preserves an existing custom XDG launcher entry; missing entries
         # are still created. True keeps the generated entry current on each launch.
         "manage_launcher_entry": True,
@@ -2606,7 +2608,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "max_attempts": 2,  # Crash-loop breaker: max automatic re-runs of one interrupted turn.
         },
     },
-
     "nous": {
         # Upper bound (seconds) on the Nous auth keepalive tick, which derives from the
         # server-issued credential lifetime (raising above it has no effect). 0 disables the
@@ -2653,7 +2654,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "_config_version": 59,  # Config schema version - bump this when adding new required fields
 }
-
 
 from hermes_cli.config_defaults_env import OptionalEnvVars, _base_url, _env, _msg, _prov, _setting, _skill, _tool
 

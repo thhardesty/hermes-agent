@@ -10,6 +10,10 @@ import {
   useRef
 } from 'react'
 
+import {
+  $composerSpellcheck,
+  $composerSpellcheckLanguage
+} from '@/app/chat/composer/composer-editor'
 import { useTourMarker } from '@/app/chat/tour-marker'
 import { useHudComposerDrag } from '@/app/hud/composer-drag'
 import { ComposerSurfaceBacking } from '@/app/redesign/composer-surface-backing'
@@ -493,6 +497,8 @@ export function ChatBar({
   // preference, so a HUD (classic look) never runs them while the redesign is preferred.
   const setupGuide = useStore($setupGuideOnboarding)
   const touchPointer = useStore($touchPointer)
+  const spellcheck = useStore($composerSpellcheck)
+  const spellcheckLanguage = useStore($composerSpellcheckLanguage)
   const tapFocus = useMemo(() => (touchPointer ? touchTapFocusHandlers() : undefined), [touchPointer])
   const hudWindowing = window.hermesDesktop?.hud?.windowing
   const hudNativeDrag = hudMode && hudWindowing?.nativeDrag === true
@@ -1595,7 +1601,7 @@ export function ChatBar({
         aria-disabled={inputDisabled ? true : undefined}
         aria-label={surfaceMode.label}
         aria-placeholder={surfaceMode.label}
-        {...composerTextEntryProps(touchPointer)}
+        {...composerTextEntryProps(touchPointer, spellcheck, spellcheckLanguage)}
         {...tapFocus}
         className={cn(
           'min-h-[1.625rem] min-h-(--composer-input-min-height) max-h-(--composer-input-max-height) cursor-text overflow-y-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] bg-transparent pb-1 pr-1 pt-1 leading-normal text-foreground outline-none disabled:cursor-not-allowed',
