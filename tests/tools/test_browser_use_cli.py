@@ -529,6 +529,37 @@ class TestBackendCdpResolution:
         assert env["BU_CDP_WS"] == "wss://gateway.example/cdp/legacy"
 
 
+class TestVivaldiWakePreamble:
+    """Real-profile Vivaldi sessions get the wake preamble (Vivaldi's headless tabs ignore CDP until
+    they have navigated once); other browsers and non-CDP routes do not."""
+
+    def _run(self, tmp_path, monkeypatch, browser_key, cdp=""):
+        monkeypatch.setattr("browser.session_cdp.get_cdp_override", lambda: cdp)
+        monkeypatch.setattr(bs_cloud, "get_cloud_provider", lambda: None)
+        monkeypatch.setattr(
+            "hermes_cli.browser_connect.resolve_real_profile_browser", lambda *a, **k: (browser_key, None))
+        cli = _fake_cli(tmp_path, "cat\n")
+        monkeypatch.setattr(bu_cli, "_find_cli", lambda: [cli])
+        return json.loads(bu_cli.browser_exec("print('payload')"))
+
+    def test_vivaldi_cdp_session_gets_wake_preamble(self, tmp_path, monkeypatch):
+        result = self._run(tmp_path, monkeypatch, "vivaldi", cdp="http://127.0.0.1:9222")
+        assert result["success"] is True
+        assert "_hermes_wake_vivaldi_blank_tab" in result["output"]
+        assert result["output"].index("_hermes_wake_vivaldi_blank_tab") < result["output"].index("print('payload')")
+
+    def test_chrome_cdp_session_skips_wake_preamble(self, tmp_path, monkeypatch):
+        result = self._run(tmp_path, monkeypatch, "chrome", cdp="http://127.0.0.1:9222")
+        assert result["success"] is True
+        assert "_hermes_wake_vivaldi_blank_tab" not in result["output"]
+
+    def test_wake_preamble_is_valid_python(self):
+        import ast
+
+        ast.parse(bu_cli._VIVALDI_WAKE_PREAMBLE)
+        ast.parse(bu_cli._VIVALDI_WAKE_PREAMBLE + "print('x')")
+
+
 class TestOwnTabPreamble:
     """Named sessions on SHARED browsers (a /browser connect CDP override) get the own-tab preamble
     prepended; private per-name browsers (packaged Chromium, provider) and unnamed sessions do not."""

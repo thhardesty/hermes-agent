@@ -66,6 +66,10 @@ browser:
 Vivaldi refuses remote debugging on its default profile (`DevTools remote debugging requires a
 non-default data directory`), so Hermes drives a snapshot copy in headless mode; the live
 window is never attached to. The copy starts on the start page (open tabs are not restored).
+Vivaldi's headless tabs also ignore every CDP command until they have navigated once (only
+`Page.navigate` answers; `Runtime.evaluate` hangs), so `browser_exec` prepends a small
+"wake" preamble (`_VIVALDI_WAKE_PREAMBLE` in `tools/browser_use_cli.py`) that commits a no-op
+`about:blank` navigation on a fresh blank tab before the harness's first evaluate.
 
 Key files: `hermes_cli/browser_connect.py`, `browser/session_real_profile.py`,
 `tests/hermes_cli/test_browser_connect_default_chromium.py`, desktop settings copy/i18n.

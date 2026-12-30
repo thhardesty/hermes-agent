@@ -122,6 +122,31 @@ _hermes_ensure_own_tab()
 del _hermes_ensure_own_tab
 """
 
+# Prepended when the exec drives the user's real-profile snapshot browser and that browser is Vivaldi.
+# Vivaldi (headless) answers NO CDP commands on a page that has never navigated (Runtime.evaluate,
+# Page.enable, DOM.* all hang; only Page.navigate replies). The harness's first Runtime.evaluate would
+# sit for 30 s and the tool call would fail, so commit a no-op about:blank navigation on the blank
+# current tab up front (a blank→blank navigation leaves the page untouched and wakes the renderer), and
+# re-wake after new_tab() creates another blank tab.
+_VIVALDI_WAKE_PREAMBLE = """\
+# hermes: Vivaldi's headless tabs ignore CDP until they navigate once (see _VIVALDI_WAKE_PREAMBLE)
+def _hermes_wake_vivaldi_blank_tab():
+    try:
+        _cur = current_tab()
+        _u = (_cur.get("url") or "").strip()
+        if _u in ("", "about:blank") or _u.startswith("about:blank#"):
+            cdp("Page.navigate", url="about:blank")
+    except Exception:
+        pass
+_hermes_wake_vivaldi_blank_tab()
+_hermes_vivaldi_new_tab = new_tab
+def new_tab(url="about:blank"):
+    _tid = _hermes_vivaldi_new_tab(url)
+    if url == "about:blank":
+        _hermes_wake_vivaldi_blank_tab()
+    return _tid
+"""
+
 _DEFAULT_TIMEOUT_S = 300
 _MIN_TIMEOUT_S = 5
 _MAX_TIMEOUT_S = 1800
@@ -1121,6 +1146,20 @@ def _own_conversation_tab(env: dict, conversation: Optional[str]) -> None:
         env["BH_OWNER"] = hashlib.sha256(conversation.encode()).hexdigest()[:20]
 
 
+def _vivaldi_real_profile_route(env: dict) -> bool:
+    """True when this exec talks to a CDP endpoint and the configured real-profile browser is Vivaldi.
+    Such a session needs ``_VIVALDI_WAKE_PREAMBLE`` prepended: Vivaldi's headless tabs ignore CDP
+    Runtime.* commands until they have navigated once. Best-effort: any config read error is False."""
+    if not (env.get("BU_CDP_WS") or env.get("BU_CDP_URL")):
+        return False
+    try:
+        from hermes_cli.browser_connect import resolve_real_profile_browser
+        key, _err = resolve_real_profile_browser()
+    except Exception:
+        return False
+    return key == "vivaldi"
+
+
 def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT_S,
                  task_id: Optional[str] = None, local: bool = False, conversation: Optional[str] = None):
     """Run Python code through the browser-use CLI, and return its output. ``conversation`` (default
@@ -1173,6 +1212,8 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
     cloud_fallback = _take_cloud_fallback_note(env)
     if session and not private_browser:
         code = _OWN_TAB_PREAMBLE + code
+    if _vivaldi_real_profile_route(env):
+        code = _VIVALDI_WAKE_PREAMBLE + code
     # Every backend: capture_screenshot() falls back to jpeg instead of hanging on a png a hidden tab never
     # renders; only on a cloud or Bot Desktop browser are tabs brought to the front (tools/browser_use_shot.py).
     cmd = harness_command(cmd, activate=env.pop(_CLOUD_BROWSER_SENTINEL, None) or ACTIVATE_NEVER,
