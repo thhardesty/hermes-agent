@@ -41,6 +41,21 @@ Use any model you want — [Nous Portal](https://portal.nousresearch.com), OpenR
 
 </details>
 
+---
+
+## 🍴 This fork: `thhardesty/hermes-agent`
+
+This checkout is a **personal fork** of Hermes Agent: upstream `main` plus three local
+patches, kept on the `personal/main` branch. Upstream's documentation below applies as-is.
+
+| Local change | Where / how to use it |
+|---|---|
+| **Composer spellcheck** (opt-in) | `desktop.editor.spellcheck: true` enables red underlines and right-click suggestions in the chat and message-edit composers; `desktop.editor.language` pins a BCP-47 tag (e.g. `en-US`). Restart the desktop app after changing either. Text is flagged, never auto-corrected. |
+| **Right Sidebar Default Tab** | Settings → Appearance → *Right Sidebar Default Tab* → `Overview` (default), `Files`, `Review` or `Terminal` — the tab the right-hand sidebar opens to when a chat has no tab of its own. `Files`/`Review` fall back to `Overview` in a chat with no workspace folder. |
+| **Vivaldi real-profile browsing** | Vivaldi is a supported browser for `browser.use_real_profile`: set `browser.real_profile_browser: vivaldi` (and on KDE `browser.chromium_args: ["--password-store=kwallet6"]` so the snapshot's cookies decrypt). It also appears in the real-profile browser picker. |
+
+Details, touched files and fork upkeep: **[FORK.md](FORK.md)**.
+
 ## Quick Install
 
 <table dir="ltr">
