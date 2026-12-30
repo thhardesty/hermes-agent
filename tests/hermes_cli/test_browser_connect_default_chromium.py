@@ -95,6 +95,7 @@ class TestDetectDefaultWindows:
         ({"UserChoiceLatest\\ProgId": "MSEdgeHTM", "UserChoice": None}, "edge"),
         ({"UserChoiceLatest\\ProgId": "ChromeHTML", "UserChoice": "MSEdgeHTM"}, "chrome"),
         ({"UserChoice": "BraveHTML"}, "brave"),  # pre-25H2
+        ({"UserChoice": "VivaldiHTM.ABC"}, "vivaldi"),  # pre-25H2
         ({"UserChoice": "FirefoxURL-308046B0AF4A39CB"}, None),
     ])
     def test_registry_fallback_prefers_userchoicelatest(self, values, expected):
@@ -142,6 +143,7 @@ class TestDetectDefaultDarwin:
             ("com.brave.Browser.origin", "brave-origin"),
             ("com.microsoft.edgemac", "edge"),
             ("org.chromium.Chromium", "chromium"),
+            ("com.vivaldi.Vivaldi", "vivaldi"),
             ("com.brave.Browser.origin.beta", bc.UNSUPPORTED_CHANNEL),
             ("com.brave.Browser.origin.nightly", bc.UNSUPPORTED_CHANNEL),
         ],
@@ -172,6 +174,10 @@ class TestDetectDefaultLinux:
             ("brave-origin-nightly.desktop", bc.UNSUPPORTED_CHANNEL),
             ("microsoft-edge.desktop", "edge"),
             ("com.microsoft.Edge.desktop", "edge"),
+            ("vivaldi.desktop", "vivaldi"),
+            ("vivaldi-stable.desktop", "vivaldi"),
+            ("com.vivaldi.Vivaldi.desktop", "vivaldi"),
+            ("vivaldi-snapshot.desktop", bc.UNSUPPORTED_CHANNEL),
             ("firefox.desktop", None),
             ("org.mozilla.firefox.desktop", None),
             ("", None),
@@ -224,6 +230,16 @@ class TestLinuxProfileDir:
         monkeypatch.setenv("HOME", str(tmp_path))
         monkeypatch.setenv("XDG_CONFIG_HOME", "/home/t/.config")
         assert bc.real_profile_data_dir("edge", "Linux") == "/home/t/.config/microsoft-edge"
+
+    def test_vivaldi_native_profile_is_found(self, tmp_path, monkeypatch):
+        self._env(monkeypatch, tmp_path)
+        assert bc.real_profile_data_dir("vivaldi", "Linux") == posixpath.join(tmp_path.as_posix(), ".config", "vivaldi")
+
+    def test_flatpak_vivaldi_profile_is_found(self, tmp_path, monkeypatch):
+        self._env(monkeypatch, tmp_path)
+        flatpak = tmp_path / ".var" / "app" / "com.vivaldi.Vivaldi" / "config" / "vivaldi"
+        flatpak.mkdir(parents=True)
+        assert bc.real_profile_data_dir("vivaldi", "Linux") == flatpak.as_posix()
 
 
 class TestRealProfileBlocker:

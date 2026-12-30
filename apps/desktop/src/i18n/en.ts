@@ -2190,7 +2190,7 @@ export const en: Translations = {
       },
       browserRealProfile: {
         unavailable:
-          'Not available: the machine running Hermes has no Chrome, Edge, Brave or Chromium set as its default browser, so there is no profile to copy. Cloud agents never have one.',
+          'Not available: the machine running Hermes has no Chrome, Edge, Brave, Chromium or Vivaldi set as its default browser, so there is no profile to copy. Cloud agents never have one.',
         unavailableNoProfile:
           'Not available yet: the default browser on the machine running Hermes has never been opened, so it has no profile to copy. Open it once to create one, then come back.',
         label: 'Use My Real Browser Profile',
